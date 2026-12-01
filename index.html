@@ -503,6 +503,20 @@ const THEMES={
     figOn:'#3B1E12', figOff:'#8A5A40', legendOff:'#744631',
     hl:'#F29A3E', ctaBg:'#F29A3E', ctaText:'#2E1509',
     hot:'#FF6A4D', hotText:'#2E0B03', hotGlow:'rgba(255,106,77,0.50)'
+  },
+  winter:{
+    name:'Зима',
+    deco:'winter',
+    bg:[[0,'#1E9AD0'],[.5,'#1676AC'],[1,'#0D4E7C']],
+    glow:'255,255,255', glowA:.18, glow2A:.12, grain:.26,
+    ink:'#FFFFFF', body:'#FFFFFF', mute:'rgba(255,255,255,0.76)',
+    rule:'rgba(255,255,255,0.24)', divider:'rgba(255,255,255,0.18)',
+    card:'rgba(255,255,255,0.15)', cardStroke:'rgba(255,255,255,0.28)', cardShadow:'rgba(5,40,75,0.32)',
+    accent:'#FFFFFF', accentSoft:'rgba(255,255,255,0.20)', accentShadow:'rgba(5,40,75,0.34)',
+    seatGlow:'rgba(255,255,255,0.50)', seatOn:'#FFFFFF', seatOff:'rgba(4,45,85,0.30)',
+    figOn:'#1676AC', figOff:'rgba(255,255,255,0.40)', legendOff:'rgba(4,45,85,0.34)',
+    hl:'#FFFFFF', ctaBg:'#E5383B', ctaText:'#FFFFFF',
+    hot:'#E5383B', hotText:'#FFFFFF', hotGlow:'rgba(229,56,59,0.50)'
   }
 };
 const THEME_IDS=Object.keys(THEMES);
@@ -632,7 +646,42 @@ function drawMorning(){
   bird(560,120,22);bird(612,150,16);bird(650,106,13);
   ctx.restore();
 }
+/* зима: гирлянда сверху, снежинки по краям, сугробы внизу (нижние ~190 px остаются под строку ответа в Instagram) */
+function flake(x,y,r,a){
+  ctx.save();ctx.translate(x,y);ctx.globalAlpha=a;ctx.strokeStyle='#FFFFFF';ctx.lineWidth=Math.max(2,r*.11);ctx.lineCap='round';
+  for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-r);
+    ctx.moveTo(0,-r*.55);ctx.lineTo(-r*.24,-r*.78);ctx.moveTo(0,-r*.55);ctx.lineTo(r*.24,-r*.78);
+    ctx.moveTo(0,-r*.3);ctx.lineTo(-r*.16,-r*.44);ctx.moveTo(0,-r*.3);ctx.lineTo(r*.16,-r*.44);ctx.stroke();}
+  ctx.restore();
+}
+const FLAKES=[[1040,330,40,.55],[1000,470,24,.45],[40,640,46,.5],[1055,960,52,.5],[30,1260,38,.45],[1050,1430,34,.5],[70,1500,20,.4]];
+const SNOW=Array.from({length:90},(_,i)=>{const r=Math.sin(i*12.9898)*43758.5453;const f=r-Math.floor(r);const r2=Math.sin(i*78.233)*12543.21;const g=r2-Math.floor(r2);
+  return [f*W, g*H, 3+((i*7)%5), .18+((i*13)%7)/20];});
+function drawWinter(){
+  ctx.save();ctx.fillStyle='#FFFFFF';
+  SNOW.forEach(([x,y,r,a])=>{ctx.globalAlpha=a;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();});
+  ctx.restore();
+  FLAKES.forEach(([x,y,r,a])=>flake(x,y,r,a));
+  /* гирлянда: два провиса с лампочками */
+  const swag=(x0,x1,y0,sag)=>{const pts=[];for(let i=0;i<=40;i++){const t=i/40;pts.push([x0+(x1-x0)*t,y0+Math.sin(Math.PI*t)*sag]);}return pts;};
+  const cols=['#E5383B','#FFFFFF','#7FD3F7','#2FBF71'];
+  [[-30,545,36,120],[545,1110,36,120]].forEach(([a,b,y0,sag],k)=>{
+    const P=swag(a,b,y0,sag);
+    ctx.save();ctx.strokeStyle='rgba(6,40,70,0.55)';ctx.lineWidth=4;ctx.beginPath();P.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();ctx.restore();
+    for(let i=2;i<40;i+=4){const [x,y]=P[i], c=cols[(i/4+k*2|0)%cols.length];
+      ctx.save();ctx.fillStyle='rgba(6,40,70,0.8)';rrect(x-7,y-2,14,12,3);ctx.fill();
+      ctx.shadowColor=c;ctx.shadowBlur=30;ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y+26,13,18,0,0,Math.PI*2);ctx.fill();ctx.restore();}
+  });
+  /* сугробы */
+  ctx.fillStyle='rgba(255,255,255,0.55)';
+  ctx.beginPath();ctx.moveTo(0,1770);ctx.bezierCurveTo(260,1700,470,1720,650,1770);ctx.bezierCurveTo(820,1815,960,1740,W,1745);
+  ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#F4FAFF';
+  ctx.beginPath();ctx.moveTo(0,1840);ctx.bezierCurveTo(230,1785,430,1800,610,1845);ctx.bezierCurveTo(790,1890,950,1820,W,1815);
+  ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
+}
 const DECO={
+  winter:{back:drawWinter},
   morning:{back:drawMorning},
   autumn:{back(){LEAVES.forEach(([x,y,s,r,c,k,a])=>leaf(x,y,s,r,LEAF_COLS[c],k==='o'?'oval':'maple',a));}}
 };
