@@ -1449,7 +1449,7 @@ function go(v){
    (level — id уровня отсюда; fam и course — если такого уровня нет; days — mwf/tts/we или свои дни текстом).
    Форма заполняется сама — остаётся выбрать тему и сохранить. */
 function prefill(q){
-  const p=new URLSearchParams(q); if(![...p.keys()].length) return;
+  const p=new URLSearchParams(q); if(![...p.keys()].length) return p;
   const num=k=>p.has(k)&&p.get(k)!==''&&isFinite(+p.get(k))?+p.get(k):null, click=(el,id)=>{const b=el.querySelector(`[data-id="${id}"]`);if(b)b.click();return !!b;};
   const lv=p.get('level'), fam=lv?COURSES.find(f=>f.levels.some(l=>l.id===lv)):COURSES.find(f=>f.id===p.get('fam'));
   if(fam){click(famsEl,fam.id); if(lv) click(levelsEl,lv);}
@@ -1466,8 +1466,15 @@ function prefill(q){
   document.getElementById('waitVal').textContent=S.wait;
   [['price','fPrice'],['per','fPer']].forEach(([k,id])=>{if(p.get(k)){S[k]=p.get(k);document.getElementById(id).value=S[k];}});
   render();
+  return p;
 }
-const route=()=>{const [v,q]=location.hash.slice(1).split('?');if(q)prefill(q);go(v||'home');};
+/* &embed=1: открыто CRM в скрытом окне — рисуем сторис во всех темах и отдаём их CRM, там выбирают тему и скачивают */
+function embedOut(){
+  const themes=THEME_IDS.map(id=>{S.theme=id;render();return {id,name:THEMES[id].name,png:off.toDataURL('image/png')};});
+  parent.postMessage({sevStory:1,free:S.free,total:S.total,themes},'*');
+}
+const route=()=>{const [v,q]=location.hash.slice(1).split('?');const p=q?prefill(q):null;
+  if(p&&p.get('embed')&&parent!==window){embedOut();return;} go(v||'home');};
 
 document.querySelectorAll('.fcard').forEach(c=>
   c.addEventListener('click',()=>go(c.dataset.go)));
