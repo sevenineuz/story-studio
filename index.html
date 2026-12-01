@@ -1443,10 +1443,36 @@ function go(v){
   if(location.hash.slice(1)!==(v==='home'?'':v)) location.hash=(v==='home'?'':v);
   window.scrollTo(0,0);setHH();
 }
+/* ==================== ДАННЫЕ ИЗ CRM ==================== */
+/* Кнопка 📸 у набираемой группы в CRM открывает
+   #seats?level=a1&days=mwf&time=18:00&free=5&total=8&price=1 090 000 сум
+   (level — id уровня отсюда; fam и course — если такого уровня нет; days — mwf/tts/we или свои дни текстом).
+   Форма заполняется сама — остаётся выбрать тему и сохранить. */
+function prefill(q){
+  const p=new URLSearchParams(q); if(![...p.keys()].length) return;
+  const num=k=>p.has(k)&&p.get(k)!==''&&isFinite(+p.get(k))?+p.get(k):null, click=(el,id)=>{const b=el.querySelector(`[data-id="${id}"]`);if(b)b.click();return !!b;};
+  const lv=p.get('level'), fam=lv?COURSES.find(f=>f.levels.some(l=>l.id===lv)):COURSES.find(f=>f.id===p.get('fam'));
+  if(fam){click(famsEl,fam.id); if(lv) click(levelsEl,lv);}
+  if(p.get('course')){courseEl.value=p.get('course');courseEl.dispatchEvent(new Event('input'));}
+  if(p.get('age')!==null){S.age=p.get('age');ageEl.value=S.age;syncAge();}
+  const d=p.get('days');
+  if(d){ if(!click(daysEl,d)){click(daysEl,'own');customEl.value=d;S.days=d;} }
+  if(p.get('time')){timeEl.value=p.get('time');syncTime();}
+  if(num('total')!=null) S.total=Math.max(2,Math.min(8,num('total')));
+  if(num('free')!=null) S.free=Math.max(0,Math.min(S.total,num('free')));
+  if(num('wait')!=null) S.wait=Math.max(0,Math.min(30,num('wait')));
+  document.getElementById('freeVal').textContent=S.free;
+  document.getElementById('totalVal').textContent=S.total;
+  document.getElementById('waitVal').textContent=S.wait;
+  [['price','fPrice'],['per','fPer']].forEach(([k,id])=>{if(p.get(k)){S[k]=p.get(k);document.getElementById(id).value=S[k];}});
+  render();
+}
+const route=()=>{const [v,q]=location.hash.slice(1).split('?');if(q)prefill(q);go(v||'home');};
+
 document.querySelectorAll('.fcard').forEach(c=>
   c.addEventListener('click',()=>go(c.dataset.go)));
 document.getElementById('back').addEventListener('click',()=>go('home'));
-window.addEventListener('hashchange',()=>go(location.hash.slice(1)||'home'));
+window.addEventListener('hashchange',route);
 
 (async()=>{try{await Promise.all([document.fonts.load("800 84px 'Plus Jakarta Sans'"),
     document.fonts.load("700 100px 'SevMont'"),document.fonts.load("800 100px 'SevMont'"),document.fonts.load("600 100px 'SevMont'")]);
@@ -1457,7 +1483,7 @@ window.addEventListener('hashchange',()=>go(location.hash.slice(1)||'home'));
   document.getElementById('thumbPhoto').src=offP.toDataURL();
   ['standard','ielts','shop'].forEach(id=>{REELS.setTpl(id,true);REELS.render(true);
     document.getElementById('thumbReels-'+id).src=REELS.cv.toDataURL();});
-  go(location.hash.slice(1)||'home');})();
+  route();})();
 </script>
 </body>
 </html>
